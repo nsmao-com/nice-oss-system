@@ -1,0 +1,69 @@
+{
+  "name": "nice-oss",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "predev": "pnpm db:init",
+    "dev": "next dev",
+    "build": "next build",
+    "build:prod": "next build && node scripts/pm2-prepare.cjs",
+    "pack:release": "node scripts/pack-release.cjs",
+    "clean:dev": "node -e \"require('fs').rmSync('.next/dev',{recursive:true,force:true}); console.log('removed .next/dev')\"",
+    "prestart": "pnpm db:init",
+    "start": "next start",
+    "start:standalone": "node scripts/production-start.cjs",
+    "pm2:prepare": "node scripts/pm2-prepare.cjs",
+    "pm2:start": "pnpm pm2:prepare && pm2 start ecosystem.config.cjs --env production",
+    "pm2:reload": "pnpm build:prod && pm2 reload ecosystem.config.cjs --env production --update-env",
+    "pm2:stop": "pm2 stop nice-oss",
+    "pm2:logs": "pm2 logs nice-oss",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "prisma:generate": "prisma generate",
+    "db:pull": "prisma db pull",
+    "db:init": "node scripts/init-db.cjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1091.0",
+    "@heroui/react": "3.2.2",
+    "@heroui/styles": "3.2.2",
+    "@prisma/adapter-mariadb": "7.8.0",
+    "@prisma/client": "7.8.0",
+    "bcryptjs": "3.0.3",
+    "framer-motion": "12.42.2",
+    "jszip": "^3.10.1",
+    "lucide-react": "1.24.0",
+    "mammoth": "^1.12.0",
+    "mariadb": "3.5.3",
+    "next": "16.2.10",
+    "qrcode": "^1.5.4",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "sanitize-html": "^2.17.6",
+    "sharp": "^0.35.3",
+    "zod": "4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.3.3",
+    "@types/node": "24.10.13",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3",
+    "@types/sanitize-html": "^2.16.1",
+    "dotenv": "17.4.2",
+    "eslint": "9.39.2",
+    "eslint-config-next": "16.2.10",
+    "prisma": "7.8.0",
+    "tailwindcss": "4.3.3",
+    "typescript": "5.9.3"
+  },
+  "packageManager": "pnpm@10.32.1",
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "@prisma/engines",
+      "prisma",
+      "sharp",
+      "unrs-resolver"
+    ]
+  }
+}

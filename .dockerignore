@@ -1,0 +1,34 @@
+# Dependencies
+node_modules
+.pnpm-store
+.git
+
+# Next.js
+.next
+out
+
+# Local runtime data / secrets
+.data
+.env
+.env.local
+.env.*.local
+
+# Logs / OS
+*.log
+npm-debug.log*
+pnpm-debug.log*
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea
+.vscode
+
+# Docker local overrides
+docker-compose.override.yml
+
+# Local release and agent records
+oss.zip
+task_plan.md
+findings.md
+progress.md

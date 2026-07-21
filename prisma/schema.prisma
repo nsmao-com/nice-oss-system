@@ -1,0 +1,334 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum UserRole {
+  ADMIN
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  DISABLED
+}
+
+enum BucketStatus {
+  ACTIVE
+  ARCHIVED
+}
+
+enum ObjectStatus {
+  ACTIVE
+  DELETED
+}
+
+enum DownloadType {
+  AUTHENTICATED
+  SHARED
+}
+
+enum DownloadResult {
+  SERVED
+  DENIED
+}
+
+enum ShareType {
+  OBJECT
+  PREFIX
+}
+
+enum MultipartUploadStatus {
+  IN_PROGRESS
+  COMPLETED
+  ABORTED
+}
+
+model User {
+  id                String      @id @default(uuid()) @db.Char(36)
+  username          String      @unique(map: "uq_users_username") @db.VarChar(64)
+  email             String?     @unique(map: "uq_users_email") @db.VarChar(191)
+  displayName       String      @map("display_name") @db.VarChar(100)
+  avatarKey         String?     @map("avatar_key") @db.VarChar(191)
+  passwordHash      String      @map("password_hash") @db.VarChar(255)
+  role              UserRole    @default(USER)
+  status            UserStatus  @default(ACTIVE)
+  storageQuotaBytes BigInt      @default(10737418240) @map("storage_quota_bytes") @db.UnsignedBigInt
+  lastLoginAt       DateTime?   @map("last_login_at") @db.DateTime(3)
+  passwordChangedAt DateTime    @default(now()) @map("password_changed_at") @db.DateTime(3)
+  createdAt         DateTime    @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt         DateTime    @updatedAt @map("updated_at") @db.DateTime(3)
+  sessions          Session[]
+  buckets           Bucket[]
+  uploadedObjects   StorageObject[] @relation("UploadedObjects")
+  createdShares     ShareLink[] @relation("CreatedShares")
+  downloads         DownloadLog[]
+  auditLogs         AuditLog[]
+  updatedSettings   SystemSetting[] @relation("UpdatedSettings")
+  apiAccessTokens   ApiAccessToken[]
+  multipartUploads  MultipartUpload[]
+  objectVersions    ObjectVersion[]
+  webhooks          Webhook[]
+
+  @@index([role, status], map: "idx_users_role_status")
+  @@map("users")
+}
+
+model Session {
+  id         String   @id @db.Char(64)
+  userId     String   @map("user_id") @db.Char(36)
+  expiresAt  DateTime @map("expires_at") @db.DateTime(3)
+  lastSeenAt DateTime @default(now()) @map("last_seen_at") @db.DateTime(3)
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(512)
+  createdAt  DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt], map: "idx_sessions_user_expiry")
+  @@index([expiresAt], map: "idx_sessions_expiry")
+  @@map("sessions")
+}
+
+model ApiAccessToken {
+  id              String    @id @default(uuid()) @db.Char(36)
+  userId          String    @map("user_id") @db.Char(36)
+  name            String    @db.VarChar(100)
+  tokenPrefix     String    @map("token_prefix") @db.VarChar(16)
+  accessKeyId     String?   @unique(map: "uq_api_access_tokens_access_key") @map("access_key_id") @db.VarChar(32)
+  tokenHash       String    @unique(map: "uq_api_access_tokens_hash") @map("token_hash") @db.Char(64)
+  secretEncrypted String?   @map("secret_encrypted") @db.VarChar(512)
+  scopes          Json
+  lastUsedAt      DateTime? @map("last_used_at") @db.DateTime(3)
+  expiresAt       DateTime? @map("expires_at") @db.DateTime(3)
+  revokedAt       DateTime? @map("revoked_at") @db.DateTime(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt], map: "idx_api_access_tokens_user")
+  @@index([tokenPrefix], map: "idx_api_access_tokens_prefix")
+  @@map("api_access_tokens")
+}
+
+model Bucket {
+  id                 String       @id @default(uuid()) @db.Char(36)
+  ownerId            String       @map("owner_id") @db.Char(36)
+  name               String       @db.VarChar(100)
+  slug               String       @unique(map: "uq_buckets_slug") @db.VarChar(63)
+  description        String?      @db.VarChar(255)
+  status             BucketStatus @default(ACTIVE)
+  publicRead         Boolean      @default(false) @map("public_read")
+  versioningEnabled  Boolean      @default(false) @map("versioning_enabled")
+  corsOrigins        Json?        @map("cors_origins")
+  refererAllowlist   Json?        @map("referer_allowlist")
+  ipAllowlist        Json?        @map("ip_allowlist")
+  trashRetentionDays Int?         @map("trash_retention_days") @db.UnsignedInt
+  createdAt          DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  owner              User         @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  objects            StorageObject[]
+  multipartUploads   MultipartUpload[]
+  prefixShares       ShareLink[]  @relation("BucketPrefixShares")
+
+  @@index([ownerId, status], map: "idx_buckets_owner_status")
+  @@map("buckets")
+}
+
+model StorageObject {
+  id             String       @id @default(uuid()) @db.Char(36)
+  bucketId       String       @map("bucket_id") @db.Char(36)
+  uploadedById   String       @map("uploaded_by_id") @db.Char(36)
+  objectKey      String       @map("object_key") @db.VarChar(512)
+  originalName   String       @map("original_name") @db.VarChar(255)
+  storageKey     String       @unique(map: "uq_objects_storage_key") @map("storage_key") @db.VarChar(191)
+  sizeBytes      BigInt       @map("size_bytes") @db.UnsignedBigInt
+  mimeType       String       @map("mime_type") @db.VarChar(191)
+  checksumSha256 String       @map("checksum_sha256") @db.Char(64)
+  etag           String       @db.VarChar(96)
+  metadata       Json?
+  status         ObjectStatus @default(ACTIVE)
+  createdAt      DateTime     @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt      DateTime     @updatedAt @map("updated_at") @db.DateTime(3)
+  deletedAt      DateTime?    @map("deleted_at") @db.DateTime(3)
+  bucket         Bucket       @relation(fields: [bucketId], references: [id], onDelete: Restrict)
+  uploadedBy     User         @relation("UploadedObjects", fields: [uploadedById], references: [id], onDelete: Restrict)
+  shareLinks     ShareLink[]
+  downloads      DownloadLog[]
+  versions       ObjectVersion[]
+
+  @@unique([bucketId, objectKey], map: "uq_objects_bucket_key")
+  @@index([bucketId, status, createdAt], map: "idx_objects_bucket_status_created")
+  @@index([uploadedById, status], map: "idx_objects_uploader_status")
+  @@map("objects")
+}
+
+model ShareLink {
+  id               String         @id @default(uuid()) @db.Char(36)
+  objectId         String?        @map("object_id") @db.Char(36)
+  shareType        ShareType      @default(OBJECT) @map("share_type")
+  bucketId         String?        @map("bucket_id") @db.Char(36)
+  prefix           String?        @db.VarChar(512)
+  createdById      String         @map("created_by_id") @db.Char(36)
+  label            String?        @db.VarChar(100)
+  tokenHash        String         @unique(map: "uq_share_links_token_hash") @map("token_hash") @db.Char(64)
+  tokenEncrypted   String         @map("token_encrypted") @db.VarChar(512)
+  passwordHash     String?        @map("password_hash") @db.VarChar(255)
+  expiresAt        DateTime?      @map("expires_at") @db.DateTime(3)
+  maxDownloads     Int?           @map("max_downloads") @db.UnsignedInt
+  allowedIps       Json?          @map("allowed_ips")
+  downloadCount    Int            @default(0) @map("download_count") @db.UnsignedInt
+  isActive         Boolean        @default(true) @map("is_active")
+  lastDownloadAt   DateTime?      @map("last_download_at") @db.DateTime(3)
+  createdAt        DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt        DateTime       @updatedAt @map("updated_at") @db.DateTime(3)
+  object           StorageObject? @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  bucket           Bucket?        @relation("BucketPrefixShares", fields: [bucketId], references: [id], onDelete: Cascade)
+  createdBy        User           @relation("CreatedShares", fields: [createdById], references: [id], onDelete: Restrict)
+  downloads        DownloadLog[]
+
+  @@index([objectId, isActive], map: "idx_share_links_object_active")
+  @@index([createdById, isActive, createdAt], map: "idx_share_links_creator_active_created")
+  @@index([expiresAt], map: "idx_share_links_expiry")
+  @@index([bucketId, shareType, isActive], map: "idx_share_links_bucket_prefix")
+  @@map("share_links")
+}
+
+model MultipartUpload {
+  id            String                @id @default(uuid()) @db.Char(36)
+  uploadToken   String                @unique(map: "uq_multipart_uploads_token") @map("upload_token") @db.VarChar(64)
+  bucketId      String                @map("bucket_id") @db.Char(36)
+  createdById   String                @map("created_by_id") @db.Char(36)
+  objectKey     String                @map("object_key") @db.VarChar(512)
+  originalName  String                @map("original_name") @db.VarChar(255)
+  mimeType      String                @default("application/octet-stream") @map("mime_type") @db.VarChar(191)
+  status        MultipartUploadStatus @default(IN_PROGRESS)
+  partSizeBytes Int                   @default(8388608) @map("part_size_bytes") @db.UnsignedInt
+  expiresAt     DateTime              @map("expires_at") @db.DateTime(3)
+  createdAt     DateTime              @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt     DateTime              @updatedAt @map("updated_at") @db.DateTime(3)
+  bucket        Bucket                @relation(fields: [bucketId], references: [id], onDelete: Cascade)
+  createdBy     User                  @relation(fields: [createdById], references: [id], onDelete: Cascade)
+  parts         MultipartPart[]
+
+  @@index([bucketId, status], map: "idx_multipart_uploads_bucket")
+  @@index([expiresAt], map: "idx_multipart_uploads_expiry")
+  @@map("multipart_uploads")
+}
+
+model MultipartPart {
+  id             String          @id @default(uuid()) @db.Char(36)
+  uploadId       String          @map("upload_id") @db.Char(36)
+  partNumber     Int             @map("part_number") @db.UnsignedInt
+  storageKey     String          @map("storage_key") @db.VarChar(191)
+  sizeBytes      BigInt          @map("size_bytes") @db.UnsignedBigInt
+  etag           String          @db.VarChar(96)
+  checksumSha256 String          @map("checksum_sha256") @db.Char(64)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.DateTime(3)
+  upload         MultipartUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@unique([uploadId, partNumber], map: "uq_multipart_parts_upload_part")
+  @@map("multipart_parts")
+}
+
+model ObjectVersion {
+  id             String        @id @default(uuid()) @db.Char(36)
+  objectId       String        @map("object_id") @db.Char(36)
+  versionNumber  Int           @map("version_number") @db.UnsignedInt
+  storageKey     String        @map("storage_key") @db.VarChar(191)
+  sizeBytes      BigInt        @map("size_bytes") @db.UnsignedBigInt
+  mimeType       String        @map("mime_type") @db.VarChar(191)
+  checksumSha256 String        @map("checksum_sha256") @db.Char(64)
+  etag           String        @db.VarChar(96)
+  createdById    String?       @map("created_by_id") @db.Char(36)
+  createdAt      DateTime      @default(now()) @map("created_at") @db.DateTime(3)
+  object         StorageObject @relation(fields: [objectId], references: [id], onDelete: Cascade)
+  createdBy      User?         @relation(fields: [createdById], references: [id], onDelete: SetNull)
+
+  @@unique([objectId, versionNumber], map: "uq_object_versions_object_version")
+  @@index([objectId, createdAt], map: "idx_object_versions_object_created")
+  @@map("object_versions")
+}
+
+model Webhook {
+  id              String    @id @default(uuid()) @db.Char(36)
+  ownerId         String    @map("owner_id") @db.Char(36)
+  name            String    @db.VarChar(100)
+  url             String    @db.VarChar(1024)
+  secret          String    @db.VarChar(128)
+  events          Json
+  isActive        Boolean   @default(true) @map("is_active")
+  lastTriggeredAt DateTime? @map("last_triggered_at") @db.DateTime(3)
+  lastStatus      String?   @map("last_status") @db.VarChar(32)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.DateTime(3)
+  updatedAt       DateTime  @updatedAt @map("updated_at") @db.DateTime(3)
+  owner           User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([ownerId, isActive], map: "idx_webhooks_owner_active")
+  @@map("webhooks")
+}
+
+model AuthAttempt {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  identityHash String   @map("identity_hash") @db.Char(64)
+  ipAddress    String   @map("ip_address") @db.VarChar(45)
+  successful   Boolean  @default(false)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+
+  @@index([identityHash, successful, createdAt], map: "idx_auth_attempts_identity")
+  @@index([ipAddress, successful, createdAt], map: "idx_auth_attempts_ip")
+  @@map("auth_attempts")
+}
+
+model DownloadLog {
+  id             BigInt         @id @default(autoincrement()) @db.UnsignedBigInt
+  objectId       String?        @map("object_id") @db.Char(36)
+  shareLinkId    String?        @map("share_link_id") @db.Char(36)
+  userId         String?        @map("user_id") @db.Char(36)
+  downloadType   DownloadType   @map("download_type")
+  result         DownloadResult @default(SERVED)
+  bytesServed    BigInt         @default(0) @map("bytes_served") @db.UnsignedBigInt
+  ipAddress      String?        @map("ip_address") @db.VarChar(45)
+  userAgent      String?        @map("user_agent") @db.VarChar(512)
+  createdAt      DateTime       @default(now()) @map("created_at") @db.DateTime(3)
+  object         StorageObject? @relation(fields: [objectId], references: [id], onDelete: SetNull)
+  shareLink      ShareLink?     @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+  user           User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([objectId, createdAt], map: "idx_download_logs_object_created")
+  @@index([shareLinkId, createdAt], map: "idx_download_logs_share_created")
+  @@index([userId, createdAt], map: "idx_download_logs_user_created")
+  @@map("download_logs")
+}
+
+model AuditLog {
+  id           BigInt   @id @default(autoincrement()) @db.UnsignedBigInt
+  actorUserId  String?  @map("actor_user_id") @db.Char(36)
+  action       String   @db.VarChar(64)
+  resourceType String   @map("resource_type") @db.VarChar(32)
+  resourceId   String?  @map("resource_id") @db.VarChar(64)
+  summary      String   @db.VarChar(255)
+  metadata     Json?
+  ipAddress    String?  @map("ip_address") @db.VarChar(45)
+  userAgent    String?  @map("user_agent") @db.VarChar(512)
+  createdAt    DateTime @default(now()) @map("created_at") @db.DateTime(3)
+  actor        User?    @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@index([actorUserId, createdAt], map: "idx_audit_logs_actor_created")
+  @@index([resourceType, resourceId, createdAt], map: "idx_audit_logs_resource_created")
+  @@index([createdAt], map: "idx_audit_logs_created")
+  @@map("audit_logs")
+}
+
+model SystemSetting {
+  settingKey  String   @id @map("setting_key") @db.VarChar(100)
+  value       Json
+  updatedById String?  @map("updated_by_id") @db.Char(36)
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.DateTime(3)
+  updatedBy   User?    @relation("UpdatedSettings", fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("system_settings")
+}

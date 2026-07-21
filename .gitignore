@@ -1,0 +1,32 @@
+# dependencies
+/node_modules
+
+# Next.js output
+/.next
+/out
+
+# generated database client
+/generated/prisma
+
+# private object data
+/.data
+
+# release upload bundles
+/release
+/oss.zip
+
+# local agent planning records
+/task_plan.md
+/findings.md
+/progress.md
+
+# local environment files
+.env*
+!.env.example
+
+# local tooling
+*.tsbuildinfo
+*.log
+.DS_Store
+Thumbs.db
+/logs

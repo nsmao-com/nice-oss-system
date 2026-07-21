@@ -1,0 +1,280 @@
+@import "tailwindcss";
+@import "@heroui/styles";
+
+/* Map HeroUI CSS variables into Tailwind theme tokens */
+@theme inline {
+  --font-sans: var(--font-misans), "Microsoft YaHei UI", "PingFang SC", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-secondary: var(--surface-secondary);
+  --color-surface-tertiary: var(--surface-tertiary);
+  --color-overlay: var(--overlay);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-separator: var(--separator);
+  --color-default: var(--default);
+  --color-default-foreground: var(--default-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-danger: var(--danger);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-focus: var(--focus);
+}
+
+/*
+  Soft SaaS control plane (reference match):
+  cool gray canvas, floating white stage, soft cards, charcoal + coral accents.
+*/
+:root,
+[data-theme="default"] {
+  --background: #dfe3ea;
+  --foreground: #1c2430;
+  --surface: #ffffff;
+  --surface-secondary: #f7f8fb;
+  --surface-tertiary: #eef1f6;
+  --overlay: #ffffff;
+  --muted: #7a8494;
+  --default: #eef1f6;
+  --default-foreground: #1c2430;
+  --accent: #ff7a1a;
+  --accent-foreground: #ffffff;
+  --accent-hover: color-mix(in srgb, #ff7a1a 88%, #ffffff 12%);
+  --accent-soft: color-mix(in srgb, #ff7a1a 14%, transparent);
+  --accent-soft-foreground: #c45a0f;
+  --accent-soft-hover: color-mix(in srgb, #ff7a1a 20%, transparent);
+  --default-hover: color-mix(in srgb, #eef1f6 92%, #1c2430 8%);
+  --border: #e6eaf0;
+  --separator: #edf0f5;
+  --focus: #ff7a1a;
+  --success: #5f9d6b;
+  --success-foreground: #ffffff;
+  --warning: #e0a106;
+  --warning-foreground: #1c2430;
+  --danger: #e24b5a;
+  --danger-foreground: #ffffff;
+  --danger-hover: color-mix(in srgb, #e24b5a 88%, #1c2430 12%);
+  --danger-soft: color-mix(in srgb, #e24b5a 14%, transparent);
+  --danger-soft-foreground: #c23040;
+  --danger-soft-hover: color-mix(in srgb, #e24b5a 20%, transparent);
+  --shell-stage: #f4f6f9;
+  --shell-ink: #2a3340;
+}
+
+html {
+  min-width: 320px;
+  height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+/* Do not force inherit on `.button` links — HeroUI primary uses white on accent. */
+a:not(.button) {
+  color: inherit;
+  text-decoration: none;
+}
+
+a.button {
+  text-decoration: none;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 24%, white);
+  color: var(--foreground);
+}
+
+/* Soft rounded cards like the reference */
+.card,
+.card--default,
+.card--secondary,
+.card--tertiary {
+  background-color: #ffffff !important;
+  border-radius: 24px !important;
+  box-shadow: 0 1px 2px rgba(28, 36, 48, 0.04), 0 8px 24px rgba(28, 36, 48, 0.04) !important;
+  transition:
+    transform 0.22s ease,
+    box-shadow 0.22s ease,
+    border-color 0.22s ease;
+}
+
+.button {
+  border-radius: 14px !important;
+  /* Unlayered guarantee: beat any later `a { color: inherit }` for LinkButton. */
+  color: var(--button-fg, var(--foreground)) !important;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.button--primary {
+  --button-fg: var(--accent-foreground);
+}
+
+.button--secondary {
+  --button-fg: var(--accent-soft-foreground);
+}
+
+.button--danger {
+  --button-fg: var(--danger-foreground);
+}
+
+.button--danger-soft {
+  --button-fg: var(--danger-soft-foreground);
+}
+
+.button svg {
+  color: inherit;
+}
+
+/* Subtle interactive surfaces */
+.soft-hover {
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.soft-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 28px rgba(28, 36, 48, 0.08);
+}
+
+/* Soft auto-hiding scrollbars (hidden until hover / focus) */
+html,
+.stage-scroll,
+.overflow-auto,
+.overflow-y-auto,
+.overflow-x-auto,
+.overflow-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  scrollbar-gutter: auto;
+}
+
+html:hover,
+html:focus-within,
+.stage-scroll:hover,
+.stage-scroll:focus-within,
+.overflow-auto:hover,
+.overflow-auto:focus-within,
+.overflow-y-auto:hover,
+.overflow-y-auto:focus-within,
+.overflow-x-auto:hover,
+.overflow-x-auto:focus-within,
+.overflow-scroll:hover,
+.overflow-scroll:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--muted) 52%, transparent) transparent;
+}
+
+html::-webkit-scrollbar,
+.stage-scroll::-webkit-scrollbar,
+.overflow-auto::-webkit-scrollbar,
+.overflow-y-auto::-webkit-scrollbar,
+.overflow-x-auto::-webkit-scrollbar,
+.overflow-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+html::-webkit-scrollbar-track,
+.stage-scroll::-webkit-scrollbar-track,
+.overflow-auto::-webkit-scrollbar-track,
+.overflow-y-auto::-webkit-scrollbar-track,
+.overflow-x-auto::-webkit-scrollbar-track,
+.overflow-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+.stage-scroll::-webkit-scrollbar-thumb,
+.overflow-auto::-webkit-scrollbar-thumb,
+.overflow-y-auto::-webkit-scrollbar-thumb,
+.overflow-x-auto::-webkit-scrollbar-thumb,
+.overflow-scroll::-webkit-scrollbar-thumb {
+  background-color: transparent;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+  transition: background-color 0.22s ease;
+}
+
+html:hover::-webkit-scrollbar-thumb,
+html:focus-within::-webkit-scrollbar-thumb,
+.stage-scroll:hover::-webkit-scrollbar-thumb,
+.stage-scroll:focus-within::-webkit-scrollbar-thumb,
+.overflow-auto:hover::-webkit-scrollbar-thumb,
+.overflow-auto:focus-within::-webkit-scrollbar-thumb,
+.overflow-y-auto:hover::-webkit-scrollbar-thumb,
+.overflow-y-auto:focus-within::-webkit-scrollbar-thumb,
+.overflow-x-auto:hover::-webkit-scrollbar-thumb,
+.overflow-x-auto:focus-within::-webkit-scrollbar-thumb,
+.overflow-scroll:hover::-webkit-scrollbar-thumb,
+.overflow-scroll:focus-within::-webkit-scrollbar-thumb {
+  background-color: color-mix(in srgb, var(--muted) 48%, transparent);
+}
+
+html:hover::-webkit-scrollbar-thumb:hover,
+.stage-scroll:hover::-webkit-scrollbar-thumb:hover,
+.overflow-auto:hover::-webkit-scrollbar-thumb:hover,
+.overflow-y-auto:hover::-webkit-scrollbar-thumb:hover,
+.overflow-x-auto:hover::-webkit-scrollbar-thumb:hover,
+.overflow-scroll:hover::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in srgb, var(--muted) 72%, transparent);
+}
+
+.stage-scroll {
+  scroll-padding-bottom: 2.5rem;
+}
+
+/* Word (.docx) in-browser preview HTML from mammoth */
+.docx-preview img {
+  max-width: 100%;
+  height: auto;
+}
+
+.docx-preview p {
+  margin: 0 0 0.75em;
+}
+
+.docx-preview table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.75em 0;
+}
+
+.docx-preview td,
+.docx-preview th {
+  border: 1px solid #e4e4e7;
+  padding: 0.35rem 0.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .button,
+  .soft-hover,
+  html::-webkit-scrollbar-thumb,
+  .stage-scroll::-webkit-scrollbar-thumb,
+  .overflow-auto::-webkit-scrollbar-thumb,
+  .overflow-y-auto::-webkit-scrollbar-thumb,
+  .overflow-x-auto::-webkit-scrollbar-thumb,
+  .overflow-scroll::-webkit-scrollbar-thumb {
+    transition: none !important;
+  }
+}
